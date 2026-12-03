@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf9f4">
+  <title>Motion2Force · Whole-body interaction</title>
+  <meta name="description" content="Motion2Force generates motion-conditioned hand forces for humanoid imitation learning. Read the paper and watch a 35 kg G1 push, pull, carry a box and walk with hand-held loads.">
+  <meta name="citation_title" content="Motion2Force: Motion-Conditioned Interaction-Force Augmentation for Whole-Body Interaction">
+  <meta name="citation_author" content="Anonymous Authors">
+  <meta name="citation_date" content="2026">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#overview">Skip to the paper</a>
+  <figure class="opening-banner">
+    <video id="opening-film" src="assets/videos/baai-openday-real.mp4" poster="assets/images/baai-openday-real.webp"
+           width="2400" height="506" autoplay muted loop playsinline controls preload="metadata" aria-labelledby="opening-caption">
+      <a href="assets/videos/baai-openday-real.mp4">Play the BAAI OpenDay REAL opening animation</a>
+    </video>
+    <figcaption>
+      <span id="opening-caption"><strong>BAAI OpenDay REAL</strong> opening animation <span lang="zh-CN">智源 OpenDay REAL 活动开场动画</span></span>
+      <button type="button" id="opening-toggle" aria-controls="opening-film" hidden>Pause</button>
+    </figcaption>
+  </figure>
+  <div class="page">
+    <aside class="rail" aria-label="Project navigation">
+      <div class="rail-inner">
+        <div class="rail-top">
+          <a class="monogram" href="#top" aria-label="Motion2Force home">M<i>2</i>F</a>
+          <button type="button" id="menu-toggle" aria-expanded="false" aria-controls="contents" hidden>
+            Contents <span class="menu-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+        <nav id="contents" aria-label="On this page">
+          <p class="rail-heading">Contents</p>
+          <ul>
+            <li><a href="#overview" aria-current="location">Overview</a></li>
+            <li><a href="#abstract">Abstract</a></li>
+            <li><a href="#method">Method</a></li>
+            <li><a href="#results">Results</a></li>
+            <li><a href="#experiments">Experiment films</a></li>
+            <li><a href="#citation">Citation</a></li>
+          </ul>
+        </nav>
+      </div>
+    </aside>
+
+    <main>
+      <section class="hero" id="overview" aria-labelledby="project-title">
+        <div class="publication">
+          <span>IEEE Robotics and Automation Letters</span>
+          <span class="review">Under review</span>
+        </div>
+        <h1 id="project-title">Motion<i>2</i>Force</h1>
+        <p class="subtitle"><span>Motion-Conditioned</span> <span>Interaction-Force</span> Augmentation for <span>Whole-Body Interaction</span></p>
+        <p class="byline">Anonymous Authors <span aria-hidden="true">/</span> 2026</p>
+        <div class="resources">
+          <a class="button primary" href="assets/Motion2Force.pdf" target="_blank" rel="noopener">
+            <span class="paper-icon" aria-hidden="true"></span> Read paper <span class="format">PDF</span>
+          </a>
+          <a class="button secondary" href="#experiments">Experiment films</a>
+        </div>
+        <figure class="hero-figure">
+          <video id="overview-film" src="assets/videos/overview.mp4" poster="assets/images/overview.webp"
+                 width="1280" height="720" autoplay muted loop playsinline controls preload="metadata" aria-labelledby="overview-caption">
+            <a href="assets/videos/overview.mp4">Play the Motion2Force overview</a>
+          </video>
+          <figcaption id="overview-caption"><strong>Motion2Force overview.</strong> From motion capture and hand-force sampling to imitation training and four skills on the G1.</figcaption>
+        </figure>
+      </section>
+
+      <section class="chapter" id="abstract" aria-labelledby="abstract-title">
+        <div class="section-head"><h2 id="abstract-title">Abstract</h2></div>
+        <p class="abstract-lead">Motion capture shows how a person moves. What range of loads could a humanoid support while following the same motion?</p>
+        <p class="prose">Motion2Force augments each reference motion with several possible force trajectories for the robot’s hands. A policy trained on these paired motions and forces can repeat a skill across different loads.</p>
+        <details class="disclosure">
+          <summary>Read the full abstract</summary>
+          <div class="disclosure-content prose">
+            <p>Humanoid robots can imitate complex whole-body motions from kinematic demonstrations, but these demonstrations typically lack interaction-force information, making it difficult to construct diverse training loads compatible with a given motion. Random-force augmentation may introduce loads inconsistent with motion dynamics, whereas explicit-object training typically requires task-specific scene models.</p>
+            <p>We propose a motion-conditioned load-augmentation method that provides interaction forces for existing motion demonstrations without explicitly modeling manipulated objects. The method combines centroidal linear and angular momentum balance, foot-support constraints, and arm interaction-torque budgets to construct phase-dependent feasible sets of bilateral hand forces for both static and dynamic motions. Temporally coupled sampling generates diverse force trajectories with bounded changes between successive time steps, which are paired with reference motions by phase for imitation training.</p>
+            <p>We compare generated resultant-force distributions with those from object-contact simulations and evaluate the trained policies in cross-simulator tests and zero-shot hardware deployment. In simulation, each task policy succeeds in all 20 trials at every tested load while tracking reference motions, whereas motion-only and random-force baselines fail under several tested conditions. On a 35-kg G1, a single policy per task supports pushing loads of 57–130 kg, pulling loads of 73–168 kg, carrying a 4 kg box by bilateral clamping alone, and walking with up to 10 kg of total hand-held load while maintaining reference-motion tracking.</p>
+          </div>
+        </details>
+      </section>
+
+      <section class="chapter" id="method" aria-labelledby="method-title">
+        <div class="section-head"><h2 id="method-title">Method</h2></div>
+        <p class="prose">At each phase of the reference motion, momentum balance links the forces at the hands to the reactions at the feet. Foot friction and arm torque limits narrow the possible force pairs. Sampling across consecutive phases gives the policy varied loads that change smoothly with the motion.</p>
+        <div class="method-tabs" role="tablist" aria-label="Method figures" hidden>
+          <button type="button" id="pipeline-tab" role="tab" aria-selected="true" aria-controls="pipeline-panel">Training pipeline</button>
+          <button type="button" id="forces-tab" role="tab" aria-selected="false" aria-controls="forces-panel" tabindex="-1">Feasible forces</button>
+          <button type="button" id="analysis-tab" role="tab" aria-selected="false" aria-controls="analysis-panel" tabindex="-1">Whole-body analysis</button>
+        </div>
+        <div class="method-panel" id="pipeline-panel">
+          <figure>
+            <a class="figure-link diagram" href="assets/images/pipeline.webp" target="_blank" rel="noopener" aria-label="Open the full-size training pipeline diagram">
+              <img loading="lazy" src="assets/images/pipeline.webp" width="2072" height="804" alt="Four stages from motion-capture preprocessing through paired force generation and imitation training to hardware deployment.">
+            </a>
+            <figcaption><strong>Training pipeline.</strong> The sampled forces are applied to the hands in simulation at the corresponding motion phase. The resulting policy transfers directly to the robot.</figcaption>
+          </figure>
+        </div>
+        <div class="method-panel" id="forces-panel">
+          <figure>
+            <a class="figure-link diagram" href="assets/images/force-sets.webp" target="_blank" rel="noopener" aria-label="Open the full-size feasible force sets diagram">
+              <img loading="lazy" src="assets/images/force-sets.webp" width="2072" height="684" alt="Four robot poses with different convex hulls of sampled resultant forces. The hull shifts and contracts as the robot leans further forward.">
+            </a>
+            <figcaption><strong>Feasible forces change with posture.</strong> Each hull encloses the sampled resultant hand forces for one pose. Warmer colors mark a higher projected sample density.</figcaption>
+          </figure>
+        </div>
+        <div class="method-panel" id="analysis-panel">
+          <figure>
+            <a class="figure-link hero-image" href="assets/images/force-analysis.webp" target="_blank" rel="noopener" aria-label="Open the full-size whole-body force analysis illustration">
+              <img loading="lazy" src="assets/images/force-analysis.webp" width="2054" height="924" alt="Humanoid pushing, pulling, lifting and carrying, with orange arrows at the hands, blue ground reactions and green moment arms.">
+            </a>
+            <figcaption><strong>Whole-body force analysis.</strong> When the robot leans into a push, hand contact helps balance the moment about its feet.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="chapter" id="results" aria-labelledby="results-title">
+        <div class="section-head"><h2 id="results-title">Results</h2></div>
+        <h3 class="section-title">What can a 35 kg humanoid move?</h3>
+        <p class="prose">A Unitree G1 ran one policy per task, transferred from simulation. Each policy tracked the same reference motion across the hardware loads reported below.</p>
+        <dl class="loads">
+          <div><dt>Pushing</dt><dd>57–130 <small>kg</small></dd><dd class="context">Loaded support rig</dd></div>
+          <div><dt>Pulling</dt><dd>73–168 <small>kg</small></dd><dd class="context">Ground or rig</dd></div>
+          <div><dt>Box carrying</dt><dd>0.1–4 <small>kg</small></dd><dd class="context">Clamped between hands</dd></div>
+          <div><dt>Loaded walking</dt><dd>≤10 <small>kg</small></dd><dd class="context">Both hands combined</dd></div>
+        </dl>
+        <details class="disclosure">
+          <summary>Simulation results</summary>
+          <div class="disclosure-content prose">
+            <p>Each task policy completed all 20 trials at every tested load in the cross-simulator evaluation. A separate experiment checked how closely the generated forces matched those observed in object-contact simulations.</p>
+            <table>
+              <caption>Coverage of scene-derived resultant forces with 3,000 generated trajectories per task and a 5 N matching tolerance.</caption>
+              <thead><tr><th scope="col">Task</th><th scope="col">Coverage</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Push</th><td>99.78%</td></tr>
+                <tr><th scope="row">Pull</th><td>93.02%</td></tr>
+                <tr><th scope="row">Move box</th><td>96.12%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section class="chapter" id="experiments" aria-labelledby="experiments-title">
+        <div class="section-head"><h2 id="experiments-title">Experiment films</h2></div>
+        <div class="film-grid">
+          <a class="clip" href="assets/videos/rope-pull.mp4" data-film data-caption="A person and the G1 hold opposite ends of a rope as the robot leans back to pull.">
+            <span class="still"><img loading="lazy" src="assets/images/rope-pull.webp" width="768" height="432" alt=""><span class="play-mark" aria-hidden="true"></span><span class="timecode">0:26</span></span>
+            <span class="clip-title">Human–robot rope pull</span>
+          </a>
+          <a class="clip" href="assets/videos/rig-push.mp4" data-film data-caption="The G1 leans into a panel with both hands to push a loaded support rig.">
+            <span class="still"><img loading="lazy" src="assets/images/rig-push.webp" width="768" height="432" alt=""><span class="play-mark" aria-hidden="true"></span><span class="timecode">0:17</span></span>
+            <span class="clip-title">Pushing a loaded rig</span>
+          </a>
+          <a class="clip" href="assets/videos/rig-pull.mp4" data-film data-caption="A rope joins the G1 to a wheeled support rig carrying another humanoid.">
+            <span class="still"><img loading="lazy" src="assets/images/rig-pull.webp" width="768" height="432" alt=""><span class="play-mark" aria-hidden="true"></span><span class="timecode">0:16</span></span>
+            <span class="clip-title">Pulling a loaded rig</span>
+          </a>
+          <a class="clip" href="assets/videos/loaded-walk.mp4" data-film data-caption="The G1 walks with a load suspended from each hand.">
+            <span class="still"><img loading="lazy" src="assets/images/loaded-walk.webp" width="768" height="432" alt=""><span class="play-mark" aria-hidden="true"></span><span class="timecode">0:11</span></span>
+            <span class="clip-title">Walking with hand-held loads</span>
+          </a>
+          <a class="clip" href="assets/videos/box-carry.mp4" data-film data-caption="The robot grips a box between its hands, lifts it and carries it forward.">
+            <span class="still"><img loading="lazy" src="assets/images/box-carry.webp" width="768" height="432" alt=""><span class="play-mark" aria-hidden="true"></span><span class="timecode">0:15</span></span>
+            <span class="clip-title">Lifting and carrying a box</span>
+          </a>
+          <a class="clip" href="assets/videos/ground-pull.mp4" data-film data-caption="The G1 pulls a second humanoid directly along the lab floor.">
+            <span class="still"><img loading="lazy" src="assets/images/ground-pull.webp" width="768" height="432" alt=""><span class="play-mark" aria-hidden="true"></span><span class="timecode">0:17</span></span>
+            <span class="clip-title">Pulling a humanoid on the floor</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="chapter" id="citation" aria-labelledby="citation-title">
+        <div class="section-head"><h2 id="citation-title">Citation</h2></div>
+        <div class="citation-box">
+          <div class="citation-tools">
+            <span>BibTeX</span>
+            <div>
+              <button type="button" id="copy-citation" hidden>Copy</button>
+              <a href="assets/motion2force.bib" download>Download .bib</a>
+            </div>
+          </div>
+          <pre><code id="bibtex">@unpublished{motion2force2026,
+  title  = {{Motion2Force}: Motion-Conditioned Interaction-Force Augmentation for Whole-Body Interaction},
+  author = {{Anonymous Authors}},
+  year   = {2026},
+  note   = {Manuscript under review at IEEE Robotics and Automation Letters}
+}</code></pre>
+        </div>
+        <p class="sr-only" id="copy-status" role="status"></p>
+      </section>
+
+      <footer>
+        <span>Motion2Force · 2026</span>
+        <span>Page design inspired by <a href="https://dexx-code.github.io/dexx-code/" target="_blank" rel="noopener">DEX-X</a></span>
+      </footer>
+    </main>
+  </div>
+
+  <dialog id="film-dialog" aria-labelledby="film-title" aria-describedby="film-caption">
+    <div class="film-heading">
+      <h2 id="film-title"></h2>
+      <button type="button" id="close-film" aria-label="Close video" autofocus>×</button>
+    </div>
+    <video id="film-player" controls playsinline preload="metadata"></video>
+    <p id="film-caption"></p>
+  </dialog>
+</body>
+</html>
