@@ -16,6 +16,34 @@ openingFilm.addEventListener("play", updateOpeningControl);
 openingFilm.addEventListener("pause", updateOpeningControl);
 updateOpeningControl();
 
+// Start each inline film as soon as its first visible frames can be requested.
+// Once playback starts, leave further pauses and seeks to the viewer.
+for (const film of document.querySelectorAll("video[autoplay]")) {
+  let visible = false;
+  let pending = false;
+  const observer = "IntersectionObserver" in window ? new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    startFilm();
+  }) : null;
+  function startFilm() {
+    if (!visible || document.hidden || pending || !film.paused) return;
+    pending = true;
+    film.muted = true;
+    film.preload = "auto";
+    film.play().catch(() => {}).finally(() => { pending = false; });
+  }
+  function stopWaiting() {
+    observer?.disconnect();
+    film.removeEventListener("canplay", startFilm);
+    document.removeEventListener("visibilitychange", startFilm);
+  }
+  film.addEventListener("playing", stopWaiting, { once: true });
+  film.addEventListener("canplay", startFilm);
+  document.addEventListener("visibilitychange", startFilm);
+  if (observer) observer.observe(film);
+  else { visible = true; startFilm(); }
+}
+
 const contents = document.querySelector("#contents");
 const menuToggle = document.querySelector("#menu-toggle");
 const compactLayout = window.matchMedia("(max-width: 56rem)");
